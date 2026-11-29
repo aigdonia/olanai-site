@@ -262,5 +262,30 @@ export function runChatStream(body: any, env: ChatEnv): ReadableStream<Uint8Arra
     maxTokens: 512,
   });
 
-  return toServerSentEventsStream(response) as ReadableStream<Uint8Array>;
+  return toServerSentEventsStream(sanitizeErrors(response)) as ReadableStream<Uint8Array>;
+}
+
+// Visitor-safe copy for any upstream/provider failure. The raw provider error
+// (billing, quota, keys, stack traces) is logged server-side only.
+export const PUBLIC_CHAT_ERROR =
+  "Goss is taking a short break. Please try again in a moment, or email hello@olanai.tech and we'll reply within 24 hours.";
+
+// Provider adapters yield `{ type: 'error', error: { message } }` chunks with the
+// raw upstream message (e.g. Gemini billing errors), and toServerSentEventsStream
+// forwards thrown errors' messages verbatim. Replace both with PUBLIC_CHAT_ERROR.
+async function* sanitizeErrors<T>(stream: AsyncIterable<T>): AsyncIterable<T> {
+  try {
+    for await (const chunk of stream) {
+      const c = chunk as any;
+      if (c?.type === 'error' || c?.type === 'RUN_ERROR') {
+        console.error('Chat provider error:', JSON.stringify(c.error ?? c));
+        yield { ...c, error: { message: PUBLIC_CHAT_ERROR } } as T;
+        continue;
+      }
+      yield chunk;
+    }
+  } catch (err) {
+    console.error('Chat stream error:', err);
+    yield { type: 'error', timestamp: Date.now(), error: { message: PUBLIC_CHAT_ERROR } } as T;
+  }
 }

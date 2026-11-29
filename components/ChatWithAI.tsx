@@ -133,7 +133,6 @@ export const ChatWithAI: React.FC = () => {
     sendMessage,
     isLoading,
     error,
-    reload,
     setMessages,
   } = useChat({
     // The async options function resolves per request, so ctxRef.current always
@@ -161,6 +160,9 @@ export const ChatWithAI: React.FC = () => {
   const userMessageCount = messages.filter((m) => m.role === 'user').length;
   const capReached = userMessageCount >= MAX_USER_MESSAGES;
   const conversationOver = leadCaptured || stage === 'closed' || capReached;
+  // Any request error (provider down, billing, network) locks the chat; the visitor
+  // is pointed to email. Raw error text is never shown.
+  const chatUnavailable = !!error;
 
   const scrollToBottom = useCallback(() => {
     if (messagesContainerRef.current) {
@@ -289,7 +291,7 @@ export const ChatWithAI: React.FC = () => {
 
   // Decide which deterministic chips to show for the current funnel state.
   const renderChips = () => {
-    if (conversationOver || isLoading) return null;
+    if (conversationOver || isLoading || chatUnavailable) return null;
 
     if (stage === 'welcome') {
       return (
@@ -416,6 +418,22 @@ export const ChatWithAI: React.FC = () => {
               </div>
             )}
 
+            {/* Error as a Goss bubble — never renders error.message (may carry raw provider details) */}
+            {chatUnavailable && !isLoading && (
+              <div className="flex gap-3 justify-start" role="alert">
+                <div className="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                  <OlanCircles width={18} height={18} className="text-white" />
+                </div>
+                <div className="max-w-[80%] rounded-2xl rounded-bl-md px-4 py-3 bg-white/5 text-gray-100">
+                  <p className="text-sm leading-relaxed">
+                    I'm taking a short break right now. Email{' '}
+                    <a href="mailto:hello@olanai.tech" className="underline hover:text-white">hello@olanai.tech</a>
+                    {' '}and the team will reply within 24 hours.
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Quick-reply chips, inline in the conversation (aligned under Goss) */}
             {renderChips() && (
               <div className="pl-11">{renderChips()}</div>
@@ -424,21 +442,6 @@ export const ChatWithAI: React.FC = () => {
 
           {/* Cloudflare Turnstile (interaction-only — invisible unless a challenge is needed) */}
           <div ref={turnstileElRef} className="flex justify-center empty:hidden" />
-
-          {/* Error Display */}
-          {error && (
-            <div className="px-6 py-3 bg-red-500/10 border-t border-red-500/30">
-              <p className="text-red-400 text-sm">
-                {error.message || 'Something went wrong. Please try again.'}
-              </p>
-              <button
-                onClick={() => reload()}
-                className="text-red-300 hover:text-red-100 text-xs mt-1 underline"
-              >
-                Retry
-              </button>
-            </div>
-          )}
 
           {/* Input Area (anchored at the bottom, conventional chat) */}
           <div className="border-t border-white/10 p-4">
@@ -467,16 +470,16 @@ export const ChatWithAI: React.FC = () => {
                       value={inputText}
                       onChange={(e) => setInputText(e.target.value)}
                       onKeyDown={handleKeyPress}
-                      placeholder="Ask Goss about your project, our process, or pricing..."
+                      placeholder={chatUnavailable ? 'Chat is unavailable right now' : 'Ask Goss about your project, our process, or pricing...'}
                       className="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none"
-                      disabled={isLoading || leadCaptured}
+                      disabled={isLoading || leadCaptured || chatUnavailable}
                       autoComplete="off"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    disabled={!inputText.trim() || isLoading || leadCaptured}
+                    disabled={!inputText.trim() || isLoading || leadCaptured || chatUnavailable}
                     className="bg-purple-600 hover:bg-purple-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-2xl p-3 transition-colors duration-200 flex items-center justify-center"
                   >
                     <Send className="w-5 h-5" />
@@ -484,7 +487,7 @@ export const ChatWithAI: React.FC = () => {
                 </form>
 
                 {/* Clear chat button */}
-                {messages.length > 1 && (
+                {messages.length > 1 && !chatUnavailable && (
                   <button
                     onClick={handleClearChat}
                     className="mt-2 text-gray-400 hover:text-gray-200 text-xs flex items-center gap-1 transition-colors"
