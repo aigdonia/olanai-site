@@ -3,7 +3,7 @@
  * we usually work on that kind of project. It is not a plan for the visitor, and nothing
  * on the page may promise one.
  * All fixed content, so it costs no model calls. The real chat takes over from
- * "Talk about my project" or the visitor's first typed message (see useGossChat).
+ * "Let's discuss my project" or the visitor's first typed message (see useGossChat).
  */
 export type PlanKey = 'tool' | 'product' | 'ai' | 'team';
 
@@ -17,7 +17,7 @@ interface PlanType {
   goals: readonly string[];
   /** Outline heading, completed with the chosen goal. */
   title: string;
-  /** What the visitor tells Goss on "Talk about my project", completed with the chosen goal. */
+  /** What the visitor tells Goss on "Let's discuss my project", completed with the chosen goal. */
   request: string;
   steps: ReadonlyArray<{ name: string; get: string }>;
 }
@@ -87,4 +87,4 @@ export const outlineTitle = (type: PlanKey, goal: number) =>
   PLANS[type].title + PLANS[type].goals[goal].toLowerCase();
 
 export const talkRequest = (type: PlanKey, goal: number) =>
-  `${PLANS[type].request}${PLANS[type].goals[goal].toLowerCase()}. I'd like to talk it through.`;
+  `${PLANS[type].request}${PLANS[type].goals[goal].toLowerCase()}. I'd like to discuss it.`;

@@ -149,7 +149,7 @@ export const NotesBoard: React.FC<{ onPickGoal: (goal: number) => void }> = ({ o
           {sorted ? 'Show the mess again' : 'Put it in order'}
         </button>
         {sorted && (picked !== null
-          ? <a href={LINKS.goss} className="text-base font-semibold text-lavender underline">{COLUMNS[picked].label} first? Let's talk about it</a>
+          ? <a href={LINKS.goss} className="text-base font-semibold text-lavender underline">{COLUMNS[picked].label} first? Let's discuss it</a>
           : <span className="text-[17px] text-fog">Which would you fix first? Tap a label.</span>)}
       </div>
     </div>

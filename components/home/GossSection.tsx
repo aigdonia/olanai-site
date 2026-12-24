@@ -52,7 +52,7 @@ const GossSection: React.FC<GossSectionProps> = ({ opening, chatOpen, onOpen, on
   return (
     <div className="px-6 pt-[52px] pb-10">
       <h2 className="text-center text-[44px] leading-[1.05] font-extrabold tracking-[-0.022em]">Let's Talk</h2>
-      <p className="mx-auto mt-3 max-w-[19em] text-center text-[19px] leading-[1.42] text-[#e6ddf4]">Two quick questions, then we talk about your project. No commitment required.</p>
+      <p className="mx-auto mt-3 max-w-[19em] text-center text-[19px] leading-[1.42] text-[#e6ddf4]">Two quick questions, then we discuss your project. No commitment required.</p>
       <div className="mt-[26px] rounded-[28px] bg-deep p-[18px]">
         <div className="flex items-start gap-3"><Avatar /><Says>Hi, what are you working on?</Says></div>
         <div className="mt-4 grid grid-cols-2 gap-2.5">

@@ -60,9 +60,9 @@ export const OutlineCard: React.FC<OutlineCardProps> = ({ type, goal, stagger, o
       ))}
     </ol>
     <div className={full ? 'mt-[18px] flex flex-col-reverse gap-4' : 'mt-[22px] flex flex-wrap items-center justify-between gap-x-5 gap-y-3.5'}>
-      <span className={`text-ink-soft ${full ? 'text-[15px] leading-[1.4]' : 'flex-[1_1_220px] text-base'}`}>Every project is different. The team will talk yours through with you.</span>
+      <span className={`text-ink-soft ${full ? 'text-[15px] leading-[1.4]' : 'flex-[1_1_220px] text-base'}`}>Every project is different. The team will discuss yours with you.</span>
       {onTalk && (
-        <button type="button" onClick={onTalk} className={`oa-cta ${full ? 'px-[18px] py-[15px] text-[19px]' : 'px-5 py-[13px] text-lg'}`}>Talk about my project <Arrow size={19} /></button>
+        <button type="button" onClick={onTalk} className={`oa-cta ${full ? 'px-[18px] py-[15px] text-[19px]' : 'px-5 py-[13px] text-lg'}`}>Let's discuss my project <Arrow size={19} /></button>
       )}
     </div>
   </div>
