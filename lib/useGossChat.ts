@@ -17,9 +17,6 @@ const TURNSTILE_SITEKEY = import.meta.env.VITE_TURNSTILE_SITEKEY as string | und
 // Soft-close before the server's hard cap (16) so the UX degrades gracefully.
 const MAX_USER_MESSAGES = 12;
 
-const SOFT_CLOSE_TEXT =
-  "No problem at all — whenever you're ready, reach us at hello@olanai.tech and the team will take it from there.";
-
 // --- Funnel (deterministic, client-side — these forks cost zero LLM tokens) ---
 
 type Stage = 'welcome' | 'discovery' | 'qualify' | 'closed';
@@ -44,7 +41,7 @@ const TIMELINE_OPTIONS = ['ASAP', '1–3 months', '3–6 months', 'Just explorin
 
 const GREETING_ID = 'greeting';
 
-// Sent to the model as conversation history. The UI draws its own greeting.
+// Sent to the model as conversation history. The UI draws its own.
 const createGreeting = (): UIMessage => ({
   id: GREETING_ID,
   role: 'assistant',
@@ -81,7 +78,9 @@ const captureLeadClient = captureLeadTool.client(async (rawArgs) => {
   };
 });
 
-/** A labelled row of one-tap answers under the conversation. */
+const lastQuestion = (text: string): string => text.match(/[^.?!]*\?/g)?.pop() ?? '';
+
+/** One-tap answers to Goss's last question. */
 export interface QuickReplies {
   label: string;
   options: Array<{ label: string; pick: () => void }>;
@@ -98,6 +97,7 @@ export function useGossChat(type: PlanKey | null) {
   const [draft, setDraft] = useState('');
   const [leadCaptured, setLeadCaptured] = useState(false);
   const [stage, setStage] = useState<Stage>('welcome');
+  const [openingRequest, setOpeningRequest] = useState<string | undefined>();
   const [budgetBand, setBudgetBand] = useState<string | undefined>();
   const [timeline, setTimeline] = useState<string | undefined>();
   // Mirrors the funnel state so each request ships the latest selections
@@ -153,25 +153,14 @@ export function useGossChat(type: PlanKey | null) {
     send(text, stage === 'welcome' ? 'discovery' : 'qualify');
   };
 
+  /** Both opening questions are answered. */
   const startTalk = (planType: PlanKey, goal: number) => {
     if (!canSend) return;
-    send(talkRequest(planType, goal), stage === 'welcome' ? 'discovery' : stage, {
+    const request = talkRequest(planType, goal);
+    setOpeningRequest(request);
+    send(request, stage === 'welcome' ? 'discovery' : stage, {
       serviceCategory: PLANS[planType].serviceCategory,
     });
-  };
-
-  // Zero-LLM soft close — no model call for tire-kickers.
-  const justExploring = () => {
-    setStage('closed');
-    setMessages([
-      ...messages,
-      {
-        id: `soft-close-${messages.length}`,
-        role: 'assistant',
-        parts: [{ type: 'text', content: SOFT_CLOSE_TEXT }],
-        createdAt: new Date(),
-      },
-    ]);
   };
 
   const startOver = () => {
@@ -179,16 +168,25 @@ export function useGossChat(type: PlanKey | null) {
     setDraft('');
     setLeadCaptured(false);
     setStage('welcome');
+    setOpeningRequest(undefined);
     setBudgetBand(undefined);
     setTimeline(undefined);
     ctxRef.current = { funnelStage: 'welcome' };
   };
 
-  // Only once the project has been described in the visitor's own words.
+  const said = messages
+    .filter((m) => m.id !== GREETING_ID)
+    .map((m) => ({ id: m.id, mine: m.role === 'user', text: getMessageText(m) }))
+    // The opening request repeats the two answers already on screen.
+    .filter((m) => m.text && !(m.mine && m.text === openingRequest));
+
+  // Answer buttons follow the question Goss actually asked, so the two can't disagree.
+  const last = said[said.length - 1];
+  const asked = canSend && last && !last.mine ? lastQuestion(last.text) : '';
   let quickReplies: QuickReplies | null = null;
-  if (canSend && stage === 'qualify' && !budgetBand) {
+  if (!budgetBand && /\bbudget\b/i.test(asked)) {
     quickReplies = {
-      label: 'Rough budget?',
+      label: 'Budget',
       options: BUDGET_OPTIONS.map(({ key, label }) => ({
         label,
         pick: () => {
@@ -197,9 +195,9 @@ export function useGossChat(type: PlanKey | null) {
         },
       })),
     };
-  } else if (canSend && stage === 'qualify' && !timeline) {
+  } else if (!timeline && /\btimeline\b/i.test(asked)) {
     quickReplies = {
-      label: 'Timeline?',
+      label: 'Timeline',
       options: TIMELINE_OPTIONS.map((label) => ({
         label,
         pick: () => {
@@ -210,21 +208,17 @@ export function useGossChat(type: PlanKey | null) {
     };
   }
 
-  const said = messages
-    .filter((m) => m.id !== GREETING_ID)
-    .map((m) => ({ id: m.id, mine: m.role === 'user', text: getMessageText(m) }))
-    .filter((m) => m.text);
-
   return {
-    /** Everything after the greeting. */
+    /** Everything after the opening. */
     said,
+    /** The visitor has sent something. */
+    live: messages.some((m) => m.role === 'user'),
     /** True until the reply starts to stream in. */
-    thinking: isLoading && said[said.length - 1]?.mine !== false,
+    thinking: isLoading && last?.mine !== false,
     draft,
     setDraft,
     sendDraft,
     startTalk,
-    justExploring,
     startOver,
     quickReplies,
     canSend,

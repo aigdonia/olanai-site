@@ -16,17 +16,15 @@ import { WorkPreview } from './WorkPreview';
 // Carries the chat library, which nothing above it needs.
 const GossSection = lazy(() => import('./GossSection'));
 
-/** Goss's opening answers. Shared because the hero board and service cards can fill them in. */
+/** Answers to the chat's two opening questions. Shared because service cards and the hero board can fill them in. */
 export interface Opening {
   type: PlanKey | null;
   goal: number | null;
-  /** The visitor has started talking about it, so the answers behind it can't change. */
+  /** The conversation has started, so the answers behind it can't change. */
   locked: boolean;
-  pick: (type: PlanKey, goal: number) => void;
-  /** Picks a type and asks for the goal again, unless it's the same type. */
-  pickType: (type: PlanKey) => void;
-  pickGoal: (goal: number) => void;
-  lock: (type: PlanKey, goal: number) => void;
+  /** Without a goal, picking the same type again changes nothing. */
+  begin: (type: PlanKey, goal?: number) => void;
+  lock: () => void;
   reset: () => void;
 }
 
@@ -34,18 +32,13 @@ const UNANSWERED = { type: null as PlanKey | null, goal: null as number | null, 
 
 function useOpening(): Opening {
   const [answers, setAnswers] = useState(UNANSWERED);
-  return useMemo(() => {
-    const change = (next: (a: typeof UNANSWERED) => Partial<typeof UNANSWERED>) =>
-      setAnswers((a) => (a.locked ? a : { ...a, ...next(a) }));
-    return {
-      ...answers,
-      pick: (type, goal) => change(() => ({ type, goal })),
-      pickType: (type) => change((a) => (a.type === type ? {} : { type, goal: null })),
-      pickGoal: (goal) => change(() => ({ goal })),
-      lock: (type, goal) => setAnswers({ type, goal, locked: true }),
-      reset: () => setAnswers(UNANSWERED),
-    };
-  }, [answers]);
+  return useMemo(() => ({
+    ...answers,
+    begin: (type, goal) => setAnswers((a) =>
+      a.locked || (goal === undefined && a.type === type) ? a : { ...a, type, goal: goal ?? null }),
+    lock: () => setAnswers((a) => ({ ...a, locked: true })),
+    reset: () => setAnswers(UNANSWERED),
+  }), [answers]);
 }
 
 const CHAT_BUTTON = 'fixed right-5 bottom-5 z-30 flex items-center gap-2.5 rounded-full bg-violet-brand py-3 pr-5 pl-3.5 text-base leading-[normal] font-semibold shadow-[0_8px_24px_rgba(5,2,8,0.45)] hover:bg-cta';
@@ -60,20 +53,16 @@ export const HomePage: React.FC = () => {
   // Turning a tablet to desktop width drops the full-screen chat; the conversation carries on inline.
   useEffect(() => { if (desktop) setChatOpen(false); }, [desktop]);
 
-  const start = (type: PlanKey) => {
-    if (desktop) {
-      if (opening.type !== type) opening.pick(type, 0);
-    } else {
-      opening.pickType(type);
-      setChatOpen(true);
-    }
+  const start = (type: PlanKey, goal?: number) => {
+    opening.begin(type, goal);
+    if (!desktop) setChatOpen(true);
   };
 
   return (
     <div className="overflow-x-clip">
       <SiteHeader />
       <main>
-        <Hero onPickGoal={(goal) => opening.pick('tool', goal)} />
+        <Hero onStart={start} />
         <WhichOne onStart={start} />
         <Services onStart={start} />
         <WorkPreview />

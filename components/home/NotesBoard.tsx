@@ -5,7 +5,7 @@ import { REDUCED_MOTION } from '../../lib/useMediaQuery';
 const DARK = '#3B1330';
 const PURPLE = '#4A1E6E';
 
-/** Columns once sorted, and the "Internal tool" goal each one preselects in the chat. */
+/** Columns once sorted, and the "Internal tool" goal each one starts the chat with. */
 const COLUMNS = [
   { label: 'Orders', goal: 1, turn: '-1deg' },
   { label: 'Approvals', goal: 0, turn: '0.8deg' },
@@ -50,7 +50,7 @@ const SORTED_TURNS = ['0.6deg', '-0.5deg', '0.3deg'];
 const SORT_AFTER_MS = 3800;
 
 /** Sticky notes that start as a mess and sort themselves into a board. */
-export const NotesBoard: React.FC<{ onPickGoal: (goal: number) => void }> = ({ onPickGoal }) => {
+export const NotesBoard: React.FC<{ onStart: (goal: number) => void }> = ({ onStart }) => {
   const [sorted, setSorted] = useState(() => window.matchMedia(REDUCED_MOTION).matches);
   const [picked, setPicked] = useState<number | null>(null);
   // Once the visitor has taken over, the board stops sorting itself.
@@ -70,7 +70,6 @@ export const NotesBoard: React.FC<{ onPickGoal: (goal: number) => void }> = ({ o
   const pick = (column: number) => {
     setTouched(true);
     setPicked(column);
-    onPickGoal(COLUMNS[column].goal);
   };
 
   return (
@@ -149,7 +148,7 @@ export const NotesBoard: React.FC<{ onPickGoal: (goal: number) => void }> = ({ o
           {sorted ? 'Show the mess again' : 'Put it in order'}
         </button>
         {sorted && (picked !== null
-          ? <a href={LINKS.goss} className="text-base font-semibold text-lavender underline">{COLUMNS[picked].label} first? Let's discuss it</a>
+          ? <a href={LINKS.goss} onClick={() => onStart(COLUMNS[picked].goal)} className="text-base font-semibold text-lavender underline">{COLUMNS[picked].label} first? Let's discuss it</a>
           : <span className="text-[17px] text-fog">Which would you fix first? Tap a label.</span>)}
       </div>
     </div>

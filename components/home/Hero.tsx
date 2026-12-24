@@ -1,10 +1,11 @@
 import React from 'react';
+import type { PlanKey } from '../../lib/gossPlans';
 import { LINKS } from '../../lib/links';
 import { DESKTOP, useMediaQuery } from '../../lib/useMediaQuery';
 import { NotesBoard } from './NotesBoard';
 import { Arrow } from './parts';
 
-export const Hero: React.FC<{ onPickGoal: (goal: number) => void }> = ({ onPickGoal }) => {
+export const Hero: React.FC<{ onStart: (type: PlanKey, goal: number) => void }> = ({ onStart }) => {
   // Not just hidden on phones: its images shouldn't load there.
   const desktop = useMediaQuery(DESKTOP);
 
@@ -25,7 +26,7 @@ export const Hero: React.FC<{ onPickGoal: (goal: number) => void }> = ({ onPickG
           </a>
         </div>
       </div>
-      {desktop && <NotesBoard onPickGoal={onPickGoal} />}
+      {desktop && <NotesBoard onStart={(goal) => onStart('tool', goal)} />}
     </section>
   );
 };

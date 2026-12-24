@@ -98,6 +98,11 @@ function buildContextPrompt(body: any): string | null {
     .filter(([field, , allowed]) => (allowed as readonly unknown[]).includes(body?.[field]))
     .map(([field, label]) => `${label}: ${body[field]}.`);
   if (parts.length === 0) return null;
+  if (body.funnelStage === 'qualify') {
+    // The page shows answer buttons when it finds these words in the question.
+    const next = [!body.budgetBand && 'budget (say "budget")', !body.timeline && 'timeline (say "timeline")', 'name and email'];
+    parts.push(`Your next question is about ONE thing only: the first of these the visitor hasn't already given: ${next.filter(Boolean).join(', then ')}.`);
+  }
   return `CONVERSATION CONTEXT (from the UI):\n${parts.join('\n')}`;
 }
 

@@ -119,11 +119,6 @@
   .oa-chip:not(:disabled):hover { background: var(--color-grape); }
   .oa-chip:not(:disabled):active { background: var(--color-violet-brand); }
   .oa-chip:disabled { cursor: default; }
-  .oa-chip[aria-pressed='true'],
-  .oa-chip[aria-pressed='true']:not(:disabled):hover { border-color: var(--color-goss); background: var(--color-goss); }
-  .oa-chip.is-soft { border-color: var(--color-bubble); background: var(--color-bubble); }
-  .oa-chip.is-soft[aria-pressed='true'],
-  .oa-chip.is-soft[aria-pressed='true']:not(:disabled):hover { border-color: #c9a6ff; background: #c9a6ff; color: var(--color-ink); }
   .oa-chat-full .oa-chip { min-height: 48px; padding: 10px 18px; border-color: #7a58a6; font-size: 17px; }
 
   .oa-in { animation: oa-in .32s cubic-bezier(.2, .8, .3, 1) both; }
