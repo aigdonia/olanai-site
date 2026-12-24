@@ -18,7 +18,7 @@ export const Hero: React.FC<{ onPickGoal: (goal: number) => void }> = ({ onPickG
           We build SaaS products, internal tools and AI systems for growing businesses. Every project has a fixed price per milestone, and you own the code.
         </p>
         <div className="mt-[34px] flex flex-wrap items-center gap-x-[30px] gap-y-[18px] text-xl leading-[1.2] font-semibold">
-          <a href={LINKS.goss} className="oa-cta rounded-[14px] px-6 py-4 text-[22px] shadow-[0_5px_0_var(--color-cta-edge)] active:shadow-none">Draft my plan <Arrow size={22} /></a>
+          <a href={LINKS.goss} className="oa-cta rounded-[14px] px-6 py-4 text-[22px] shadow-[0_5px_0_var(--color-cta-edge)] active:shadow-none">Talk about your project <Arrow size={22} /></a>
           <a href={LINKS.work} className="oa-scribble relative py-3">
             See what we've built
             <svg viewBox="0 0 200 12" preserveAspectRatio="none" fill="none" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true" className="absolute bottom-px left-0 h-2.5 w-full"><path d="M3 7c40-5 80-4 110-3s55 2 84-1" /></svg>

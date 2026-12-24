@@ -1,6 +1,6 @@
 import React from 'react';
 import { CONTACT_EMAIL } from '../../lib/cta';
-import { PLANS, planTitle, type PlanKey } from '../../lib/gossPlans';
+import { PLANS, outlineTitle, type PlanKey } from '../../lib/gossPlans';
 import { LINKS } from '../../lib/links';
 import type { GossChatState } from '../../lib/useGossChat';
 import { Arrow, Rings } from './parts';
@@ -33,24 +33,24 @@ export const Chips: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 );
 
 export const TypingDots: React.FC = () => (
-  <p role="status" aria-label="Goss is typing" className={`flex w-fit gap-1.5 bg-bubble p-[18px] ${BUBBLE}`}>
+  <p role="status" aria-label="Typing a reply" className={`flex w-fit gap-1.5 bg-bubble p-[18px] ${BUBBLE}`}>
     {[0, 0.15, 0.3].map((delay) => <span key={delay} className="oa-dot" style={{ animationDelay: `${delay}s` }} />)}
   </p>
 );
 
-interface PlanCardProps {
+interface OutlineCardProps {
   type: PlanKey;
   goal: number;
   /** Seconds between steps appearing; 0 shows them all at once. */
   stagger: number;
-  /** Null once the plan has been requested or the chat is closed. */
-  onSend: (() => void) | null;
+  /** Null once the conversation has started or the chat is closed. */
+  onTalk: (() => void) | null;
   full?: boolean;
 }
 
-export const PlanCard: React.FC<PlanCardProps> = ({ type, goal, stagger, onSend, full }) => (
+export const OutlineCard: React.FC<OutlineCardProps> = ({ type, goal, stagger, onTalk, full }) => (
   <div className={`bg-lilac text-ink ${BUBBLE} ${full ? 'p-[18px]' : 'p-[22px]'}`}>
-    <strong className="block text-[19px] leading-[1.3]">{planTitle(type, goal)}</strong>
+    <strong className="block text-[19px] leading-[1.3]">{outlineTitle(type, goal)}</strong>
     <ol key={`${type}-${goal}`} className={full ? 'mt-3.5 flex flex-col gap-3' : 'mt-[18px] grid grid-cols-[repeat(auto-fit,minmax(min(100%,360px),1fr))] gap-x-8 gap-y-[18px]'}>
       {PLANS[type].steps.map((step, i) => (
         <li key={step.name} className={`flex items-start gap-3.5 text-[17px] leading-[1.35] ${stagger ? 'oa-in' : ''}`} style={{ animationDelay: `${(i + 1) * stagger}s` }}>
@@ -60,9 +60,9 @@ export const PlanCard: React.FC<PlanCardProps> = ({ type, goal, stagger, onSend,
       ))}
     </ol>
     <div className={full ? 'mt-[18px] flex flex-col-reverse gap-4' : 'mt-[22px] flex flex-wrap items-center justify-between gap-x-5 gap-y-3.5'}>
-      <span className={`text-ink-soft ${full ? 'text-[15px] leading-[1.4]' : 'flex-[1_1_220px] text-base'}`}>This is a draft. An engineer checks it and sets the price with you.</span>
-      {onSend && (
-        <button type="button" onClick={onSend} className={`oa-cta ${full ? 'px-[18px] py-[15px] text-[19px]' : 'px-5 py-[13px] text-lg'}`}>Talk about this plan <Arrow size={19} /></button>
+      <span className={`text-ink-soft ${full ? 'text-[15px] leading-[1.4]' : 'flex-[1_1_220px] text-base'}`}>Every project is different. The team will talk yours through with you.</span>
+      {onTalk && (
+        <button type="button" onClick={onTalk} className={`oa-cta ${full ? 'px-[18px] py-[15px] text-[19px]' : 'px-5 py-[13px] text-lg'}`}>Talk about my project <Arrow size={19} /></button>
       )}
     </div>
   </div>
@@ -117,7 +117,7 @@ export const Composer: React.FC<{ chat: GossChatState; placeholder: string }> = 
     <form className="flex flex-1 gap-2.5" onSubmit={(e) => { e.preventDefault(); chat.sendDraft(); }}>
       <input
         type="text"
-        aria-label="Message Goss"
+        aria-label="Your message"
         autoComplete="off"
         placeholder={chat.unavailable ? 'Chat is unavailable right now' : placeholder}
         value={chat.draft}

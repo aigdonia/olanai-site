@@ -1,7 +1,9 @@
 /**
- * Goss's opening: project type, one follow-up question, then a draft plan.
+ * Goss's opening: project type, one follow-up question, then an outline of how
+ * we usually work on that kind of project. It is not a plan for the visitor, and nothing
+ * on the page may promise one.
  * All fixed content, so it costs no model calls. The real chat takes over from
- * "Talk about this plan" or the visitor's first typed message (see useGossChat).
+ * "Talk about my project" or the visitor's first typed message (see useGossChat).
  */
 export type PlanKey = 'tool' | 'product' | 'ai' | 'team';
 
@@ -13,9 +15,9 @@ interface PlanType {
   serviceCategory: ServiceCategory;
   question: string;
   goals: readonly string[];
-  /** Plan heading, completed with the chosen goal. */
+  /** Outline heading, completed with the chosen goal. */
   title: string;
-  /** What the visitor tells Goss on "Talk about this plan", completed with the chosen goal. */
+  /** What the visitor tells Goss on "Talk about my project", completed with the chosen goal. */
   request: string;
   steps: ReadonlyArray<{ name: string; get: string }>;
 }
@@ -26,7 +28,7 @@ export const PLANS: Record<PlanKey, PlanType> = {
     serviceCategory: 'internal_tools',
     question: 'What should it fix first?',
     goals: ['Approvals', 'Stock and orders', 'Reporting'],
-    title: 'Draft plan: internal tool for ',
+    title: 'How we usually build internal tools for ',
     request: 'I need an internal tool. The first thing to fix is ',
     steps: [
       { name: 'Map how it works today', get: 'a process map and scope document' },
@@ -40,7 +42,7 @@ export const PLANS: Record<PlanKey, PlanType> = {
     serviceCategory: 'full_product',
     question: 'Where are you now?',
     goals: ['Just an idea', 'A prototype', 'A live version'],
-    title: 'Draft plan: product, starting from ',
+    title: 'How we usually build, starting from ',
     request: 'I want to build a product. Right now I have ',
     steps: [
       { name: 'Decide what ships first', get: 'a scope document and milestone prices' },
@@ -54,7 +56,7 @@ export const PLANS: Record<PlanKey, PlanType> = {
     serviceCategory: 'ai_integration',
     question: 'What should AI help with?',
     goals: ['Answering questions', 'Reading documents', 'Sorting requests'],
-    title: 'Draft plan: AI for ',
+    title: 'How we usually add AI for ',
     request: 'I want to add AI to our work. It should help with ',
     steps: [
       { name: 'Pick one real task', get: 'test cases from your own work' },
@@ -68,7 +70,7 @@ export const PLANS: Record<PlanKey, PlanType> = {
     serviceCategory: 'team_augmentation',
     question: 'What does your team need?',
     goals: ['Extra engineers', 'Training', 'Advice'],
-    title: 'Draft plan: support with ',
+    title: 'How we usually help teams with ',
     request: 'I want help for my team. We need ',
     steps: [
       { name: 'Meet your team', get: 'a shared list of goals' },
@@ -81,8 +83,8 @@ export const PLANS: Record<PlanKey, PlanType> = {
 
 export const PLAN_KEYS = Object.keys(PLANS) as PlanKey[];
 
-export const planTitle = (type: PlanKey, goal: number) =>
+export const outlineTitle = (type: PlanKey, goal: number) =>
   PLANS[type].title + PLANS[type].goals[goal].toLowerCase();
 
-export const planRequest = (type: PlanKey, goal: number) =>
-  `${PLANS[type].request}${PLANS[type].goals[goal].toLowerCase()}. I'd like to talk about this draft plan.`;
+export const talkRequest = (type: PlanKey, goal: number) =>
+  `${PLANS[type].request}${PLANS[type].goals[goal].toLowerCase()}. I'd like to talk it through.`;

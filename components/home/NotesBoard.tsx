@@ -5,7 +5,7 @@ import { REDUCED_MOTION } from '../../lib/useMediaQuery';
 const DARK = '#3B1330';
 const PURPLE = '#4A1E6E';
 
-/** Columns once sorted, and the "Internal tool" goal each one preselects in Goss's plan. */
+/** Columns once sorted, and the "Internal tool" goal each one preselects in the chat. */
 const COLUMNS = [
   { label: 'Orders', goal: 1, turn: '-1deg' },
   { label: 'Approvals', goal: 0, turn: '0.8deg' },
@@ -149,7 +149,7 @@ export const NotesBoard: React.FC<{ onPickGoal: (goal: number) => void }> = ({ o
           {sorted ? 'Show the mess again' : 'Put it in order'}
         </button>
         {sorted && (picked !== null
-          ? <a href={LINKS.goss} className="text-base font-semibold text-lavender underline">{COLUMNS[picked].label} first? See the draft plan</a>
+          ? <a href={LINKS.goss} className="text-base font-semibold text-lavender underline">{COLUMNS[picked].label} first? Let's talk about it</a>
           : <span className="text-[17px] text-fog">Which would you fix first? Tap a label.</span>)}
       </div>
     </div>

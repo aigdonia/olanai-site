@@ -20,7 +20,7 @@ const GossSection = lazy(() => import('./GossSection'));
 export interface Opening {
   type: PlanKey | null;
   goal: number | null;
-  /** The plan has been sent to Goss, so the answers behind it can't change. */
+  /** The visitor has started talking about it, so the answers behind it can't change. */
   locked: boolean;
   pick: (type: PlanKey, goal: number) => void;
   /** Picks a type and asks for the goal again, unless it's the same type. */

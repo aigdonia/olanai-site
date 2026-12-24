@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useChat, fetchServerSentEvents, type UIMessage } from '@tanstack/ai-react';
 import { captureLeadTool, type CaptureLeadInput } from '../src/tools/definitions';
-import { PLANS, planRequest, type PlanKey } from './gossPlans';
+import { PLANS, talkRequest, type PlanKey } from './gossPlans';
 
 // Chat API endpoint. In production the Cloudflare Pages Function serves it at the
 // same origin (/api/chat); in dev it's the local Express server on :3001. An explicit
@@ -50,7 +50,7 @@ const createGreeting = (): UIMessage => ({
   role: 'assistant',
   parts: [{
     type: 'text',
-    content: "Hi, I'm Goss, OlanAI's AI sales engineer. What are you working on?",
+    content: "Hi, I'm Goss, OlanAI's AI assistant. What are you working on?",
   }],
   createdAt: new Date(),
 });
@@ -153,9 +153,9 @@ export function useGossChat(type: PlanKey | null) {
     send(text, stage === 'welcome' ? 'discovery' : 'qualify');
   };
 
-  const sendPlan = (planType: PlanKey, goal: number) => {
+  const startTalk = (planType: PlanKey, goal: number) => {
     if (!canSend) return;
-    send(planRequest(planType, goal), stage === 'welcome' ? 'discovery' : stage, {
+    send(talkRequest(planType, goal), stage === 'welcome' ? 'discovery' : stage, {
       serviceCategory: PLANS[planType].serviceCategory,
     });
   };
@@ -223,7 +223,7 @@ export function useGossChat(type: PlanKey | null) {
     draft,
     setDraft,
     sendDraft,
-    sendPlan,
+    startTalk,
     justExploring,
     startOver,
     quickReplies,

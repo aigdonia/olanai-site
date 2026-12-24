@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { PLAN_KEYS, PLANS, type PlanKey } from '../../lib/gossPlans';
 import { useFollowConversation } from '../../lib/useFollowConversation';
 import type { GossChatState } from '../../lib/useGossChat';
-import { Avatar, Chips, Composer, Mine, PlanCard, Says, Transcript, Turn, TypingDots } from './gossParts';
+import { Avatar, Chips, Composer, Mine, OutlineCard, Says, Transcript, Turn, TypingDots } from './gossParts';
 import type { Opening } from './HomePage';
 
 const THINK_MS = 750;
@@ -12,7 +12,7 @@ interface GossChatProps {
   opening: Opening;
   open: boolean;
   onClose: () => void;
-  onSendPlan: (() => void) | null;
+  onTalk: (() => void) | null;
   onStartOver: () => void;
 }
 
@@ -31,7 +31,7 @@ export const GossChat: React.FC<GossChatProps> = ({ open, onClose, ...rest }) =>
   return (
     <dialog
       ref={dialogRef}
-      aria-label="Chat with Goss"
+      aria-label="Chat with OlanAI"
       onClose={onClose}
       className="oa-chat-full fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col bg-deep leading-normal text-white open:flex"
     >
@@ -40,7 +40,7 @@ export const GossChat: React.FC<GossChatProps> = ({ open, onClose, ...rest }) =>
   );
 };
 
-const Conversation: React.FC<Omit<GossChatProps, 'open'>> = ({ chat, opening, onClose, onSendPlan, onStartOver }) => {
+const Conversation: React.FC<Omit<GossChatProps, 'open'>> = ({ chat, opening, onClose, onTalk, onStartOver }) => {
   const { type, goal, pickType, pickGoal } = opening;
   const bodyRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -65,7 +65,7 @@ const Conversation: React.FC<Omit<GossChatProps, 'open'>> = ({ chat, opening, on
     <>
       <div className="flex flex-none items-center gap-3 border-b border-line py-3 pr-2.5 pl-[18px]">
         <Avatar />
-        <div className="min-w-0 flex-1 leading-[1.25]"><strong className="text-[19px]">Goss</strong><br /><span className="text-[15px] text-fog">AI sales engineer</span></div>
+        <div className="min-w-0 flex-1 leading-[1.25]"><strong className="text-[19px]">Goss</strong><br /><span className="text-[15px] text-fog">OlanAI's AI assistant</span></div>
         {(type || live) && !chat.unavailable && !chat.isLoading && (
           <button type="button" onClick={onStartOver} className="min-h-11 px-2.5 text-base font-semibold text-lavender">Start over</button>
         )}
@@ -76,7 +76,7 @@ const Conversation: React.FC<Omit<GossChatProps, 'open'>> = ({ chat, opening, on
 
       <div ref={bodyRef} aria-live="polite" className="oa-quiet-scroll relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-5 pb-6">
         <Turn full>
-          <Says>Hi, I'm Goss. What are you working on?</Says>
+          <Says>Hi, what are you working on?</Says>
           {!type && !live && (
             <Chips>
               {PLAN_KEYS.map((key) => <button key={key} type="button" className="oa-chip" onClick={() => choose(key)}>{PLANS[key].label}</button>)}
@@ -97,7 +97,7 @@ const Conversation: React.FC<Omit<GossChatProps, 'open'>> = ({ chat, opening, on
         )}
         {type && goal !== null && <Mine>{PLANS[type].goals[goal]}</Mine>}
         {type && goal !== null && !typing && (
-          <Turn full><PlanCard full type={type} goal={goal} stagger={live ? 0 : 0.16} onSend={onSendPlan} /></Turn>
+          <Turn full><OutlineCard full type={type} goal={goal} stagger={live ? 0 : 0.16} onTalk={onTalk} /></Turn>
         )}
         {typing && <Turn full><TypingDots /></Turn>}
         <Transcript chat={chat} full />

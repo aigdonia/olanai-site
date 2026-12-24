@@ -6,7 +6,7 @@ import { useFollowConversation } from '../../lib/useFollowConversation';
 import { useGossChat, type GossChatState } from '../../lib/useGossChat';
 import { DESKTOP, useMediaQuery } from '../../lib/useMediaQuery';
 import { GossChat } from './GossChat';
-import { Avatar, Chips, Composer, PlanCard, Says, Transcript, Turn } from './gossParts';
+import { Avatar, Chips, Composer, OutlineCard, Says, Transcript, Turn } from './gossParts';
 import type { Opening } from './HomePage';
 
 interface GossSectionProps {
@@ -25,11 +25,11 @@ const GossSection: React.FC<GossSectionProps> = ({ opening, chatOpen, onOpen, on
     chat.startOver();
     opening.reset();
   };
-  const sendPlan = (type: PlanKey, goal: number) => () => {
+  const startTalk = (type: PlanKey, goal: number) => () => {
     opening.lock(type, goal);
-    chat.sendPlan(type, goal);
+    chat.startTalk(type, goal);
   };
-  const canSendPlan = chat.canSend && !opening.locked;
+  const canTalk = chat.canSend && !opening.locked;
 
   if (desktop) {
     // The design opens on a worked example until the visitor picks something.
@@ -38,8 +38,8 @@ const GossSection: React.FC<GossSectionProps> = ({ opening, chatOpen, onOpen, on
     return (
       <div className="oa-section">
         <h2 className="text-center text-[clamp(42px,5vw,72px)] leading-[1.05] font-extrabold tracking-[-0.022em]">Let's Talk</h2>
-        <p className="mx-auto mt-[18px] max-w-[30em] text-center text-[21px] leading-[1.45] text-[#e6ddf4]">Tell Goss what's slowing you down. He'll draft a plan with you, no commitment required.</p>
-        <InlineChat chat={chat} opening={opening} type={type} goal={goal} onSendPlan={canSendPlan ? sendPlan(type, goal) : null} onStartOver={startOver} />
+        <p className="mx-auto mt-[18px] max-w-[30em] text-center text-[21px] leading-[1.45] text-[#e6ddf4]">Tell us what's slowing you down. No commitment required.</p>
+        <InlineChat chat={chat} opening={opening} type={type} goal={goal} onTalk={canTalk ? startTalk(type, goal) : null} onStartOver={startOver} />
         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
           <span className="text-[#e6ddf4]">Prefer a person?</span>
           <a href={LINKS.bookCall} className="rounded-full border border-[#8d6bb5] px-6 py-3.5 text-base leading-[normal] font-semibold hover:bg-grape">Book a call</a>
@@ -52,9 +52,9 @@ const GossSection: React.FC<GossSectionProps> = ({ opening, chatOpen, onOpen, on
   return (
     <div className="px-6 pt-[52px] pb-10">
       <h2 className="text-center text-[44px] leading-[1.05] font-extrabold tracking-[-0.022em]">Let's Talk</h2>
-      <p className="mx-auto mt-3 max-w-[19em] text-center text-[19px] leading-[1.42] text-[#e6ddf4]">Two quick questions, then a draft plan. No commitment required.</p>
+      <p className="mx-auto mt-3 max-w-[19em] text-center text-[19px] leading-[1.42] text-[#e6ddf4]">Two quick questions, then we talk about your project. No commitment required.</p>
       <div className="mt-[26px] rounded-[28px] bg-deep p-[18px]">
-        <div className="flex items-start gap-3"><Avatar /><Says>Hi, I'm Goss. What are you working on?</Says></div>
+        <div className="flex items-start gap-3"><Avatar /><Says>Hi, what are you working on?</Says></div>
         <div className="mt-4 grid grid-cols-2 gap-2.5">
           {PLAN_KEYS.map((key) => (
             <button key={key} type="button" aria-haspopup="dialog" onClick={() => onOpen(key)} className="min-h-[58px] rounded-2xl border border-[#7a58a6] bg-bubble px-2.5 py-2 text-[17px] leading-[1.2] font-semibold active:bg-violet-brand">{PLANS[key].label}</button>
@@ -69,7 +69,7 @@ const GossSection: React.FC<GossSectionProps> = ({ opening, chatOpen, onOpen, on
         opening={opening}
         open={chatOpen}
         onClose={onClose}
-        onSendPlan={canSendPlan && opening.type && opening.goal !== null ? sendPlan(opening.type, opening.goal) : null}
+        onTalk={canTalk && opening.type && opening.goal !== null ? startTalk(opening.type, opening.goal) : null}
         onStartOver={startOver}
       />
     </div>
@@ -83,21 +83,21 @@ interface InlineChatProps {
   opening: Opening;
   type: PlanKey;
   goal: number;
-  onSendPlan: (() => void) | null;
+  onTalk: (() => void) | null;
   onStartOver: () => void;
 }
 
-const InlineChat: React.FC<InlineChatProps> = ({ chat, opening, type, goal, onSendPlan, onStartOver }) => {
+const InlineChat: React.FC<InlineChatProps> = ({ chat, opening, type, goal, onTalk, onStartOver }) => {
   const transcriptRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLDivElement>(null);
-  // The plan draws itself in when changed here, not on first sight or from the hero board.
+  // The outline draws itself in when changed here, not on first sight or from the hero board.
   const [animate, setAnimate] = useState(false);
   const live = chat.said.length > 0;
   const fixed = opening.locked || !chat.canSend;
 
   useFollowConversation(transcriptRef, chat.said.length, chat.thinking, chat.quickReplies?.label, chat.leadCaptured, chat.unavailable);
 
-  // The conversation appears under a tall plan: bring it into view when it starts.
+  // The conversation appears under a tall outline: bring it into view when it starts.
   useEffect(() => {
     if (live) composerRef.current?.scrollIntoView({ block: 'nearest' });
   }, [live]);
@@ -106,7 +106,7 @@ const InlineChat: React.FC<InlineChatProps> = ({ chat, opening, type, goal, onSe
     <div className="mt-11 overflow-hidden rounded-[28px] bg-deep">
       <div className="flex flex-col gap-[22px] p-[clamp(20px,3vw,36px)]">
         <Turn>
-          <Says>Hi, I'm Goss, OlanAI's AI sales engineer. What are you working on?</Says>
+          <Says>Hi, I'm Goss, OlanAI's AI assistant. What are you working on?</Says>
           <Chips>
             {PLAN_KEYS.map((key) => (
               <button key={key} type="button" className="oa-chip" aria-pressed={key === type} disabled={fixed} onClick={() => { setAnimate(true); opening.pick(key, 0); }}>{PLANS[key].label}</button>
@@ -122,7 +122,7 @@ const InlineChat: React.FC<InlineChatProps> = ({ chat, opening, type, goal, onSe
             ))}
           </Chips>
         </Turn>
-        <Turn><PlanCard type={type} goal={goal} stagger={animate ? 0.38 : 0} onSend={onSendPlan} /></Turn>
+        <Turn><OutlineCard type={type} goal={goal} stagger={animate ? 0.38 : 0} onTalk={onTalk} /></Turn>
       </div>
 
       <div
