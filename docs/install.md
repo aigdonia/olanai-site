@@ -1,12 +1,12 @@
 # Olanai Tech Lead Agent - Installation Guide
 
-This guide covers the setup and configuration of the AI Chat Agent for Olanai Tech, built with TanStack AI and Gemini 2.0 Flash.
+This guide covers the setup and configuration of the AI Chat Agent for Olanai Tech, built with TanStack AI and Claude Sonnet 5.6.
 
 ## Prerequisites
 
 - Node.js 18+
 - npm or pnpm
-- A Google AI Studio account for Gemini API access
+- A Claude Console account with API credits
 
 ## Quick Start
 
@@ -19,7 +19,7 @@ npm install
 This installs all required packages including:
 - `@tanstack/ai` - Core AI SDK
 - `@tanstack/ai-react` - React hooks for chat
-- `@tanstack/ai-gemini` - Gemini adapter
+- `@anthropic-ai/sdk` - Claude SDK
 - `zod` - Schema validation
 - `express` - API server
 - `cors` - Cross-origin support
@@ -30,10 +30,12 @@ Copy the environment template and add your API key:
 
 ```bash
 # .env.local
-GEMINI_API_KEY=your_gemini_api_key_here
+ANTHROPIC_API_KEY=your_claude_api_key_here
 ```
 
-Get your Gemini API key at: https://aistudio.google.com/app/apikey
+Get your Claude API key at: https://platform.claude.com
+
+In production, set `ANTHROPIC_API_KEY` as a secret on the Cloudflare Pages project.
 
 ### 3. Start Development Servers
 
@@ -51,7 +53,7 @@ This starts both servers concurrently:
 ┌─────────────────────────────────────────────────────────────────┐
 │                         Frontend (Vite + React)                  │
 │  ┌─────────────────────────────────────────────────────────┐    │
-│  │  components/ChatWithAI.tsx                               │    │
+│  │  lib/useGossChat.ts                                      │    │
 │  │  - useChat() hook from @tanstack/ai-react               │    │
 │  │  - SSE streaming for real-time responses                │    │
 │  │  - Lead capture UI feedback                             │    │
@@ -64,7 +66,7 @@ This starts both servers concurrently:
 │                      Backend (Express Server)                    │
 │  ┌─────────────────────────────────────────────────────────┐    │
 │  │  server/index.ts                                         │    │
-│  │  - Gemini 2.0 Flash adapter                             │    │
+│  │  - Claude adapter (src/chat)                            │    │
 │  │  - capture_lead tool execution                          │    │
 │  │  - Webhook notifications (Discord/Slack)                │    │
 │  └─────────────────────────────────────────────────────────┘    │
@@ -76,10 +78,10 @@ This starts both servers concurrently:
 │  └─────────────────────────────────────────────────────────┘    │
 └─────────────────────────────────────────────────────────────────┘
                               │
-                              │ Gemini API
+                              │ Claude API
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                    Google Gemini 2.0 Flash                       │
+│                    Claude Sonnet 5.6                             │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -107,7 +109,7 @@ olanai/
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `GEMINI_API_KEY` | Yes | Your Google Gemini API key |
+| `ANTHROPIC_API_KEY` | Yes | Your Claude API key |
 | `API_PORT` | No | API server port (default: 3001) |
 | `DISCORD_WEBHOOK_URL` | No | Discord webhook for lead notifications |
 | `SLACK_WEBHOOK_URL` | No | Slack webhook for lead notifications |
@@ -115,8 +117,8 @@ olanai/
 ### Example `.env.local`
 
 ```bash
-# Gemini API Key (required)
-GEMINI_API_KEY=AIzaSy...your_key_here
+# Claude API Key (required)
+ANTHROPIC_API_KEY=your_key_here
 
 # API Server Port (optional)
 API_PORT=3001
@@ -281,17 +283,9 @@ const response = chat({
 
 ### Changing the AI Model
 
-In `server/index.ts`, modify the adapter:
-
-```typescript
-// Available models:
-// - gemini-2.0-flash (fast, cost-effective)
-// - gemini-2.0-flash-lite (faster, cheaper)
-// - gemini-2.5-pro (more capable)
-// - gemini-2.5-flash (balanced)
-
-const adapter = geminiText('gemini-2.5-flash', { apiKey });
-```
+Change `CHAT_MODEL` in `src/chat/claude.ts`. The effort level and token limit are in the same
+file. Not every model accepts the same settings (`fallbacks`, for example), so check the model's
+docs and test a full chat after switching.
 
 ## Production Deployment
 
@@ -325,7 +319,7 @@ app.use(cors({
 
 ### 4. Update Frontend API URL
 
-In `components/ChatWithAI.tsx`, update the connection URL:
+In `lib/useGossChat.ts`, update the connection URL:
 
 ```typescript
 connection: fetchServerSentEvents('https://api.your-domain.com/api/chat'),
@@ -333,7 +327,7 @@ connection: fetchServerSentEvents('https://api.your-domain.com/api/chat'),
 
 ## Troubleshooting
 
-### "GEMINI_API_KEY not configured"
+### "ANTHROPIC_API_KEY not configured"
 
 Ensure your `.env.local` file exists and contains a valid API key.
 

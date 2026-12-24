@@ -43,14 +43,10 @@ export type CaptureLeadOutput = z.infer<typeof captureLeadOutputSchema>;
 /**
  * Plain JSON Schema for the tool parameters, used as the tool's inputSchema.
  *
- * IMPORTANT: @tanstack/ai-gemini@0.2.0 forwards `tool.inputSchema` to Gemini as the
- * function-declaration `parameters` WITHOUT converting Standard schemas (Zod) to JSON
- * Schema. Passing a raw Zod object makes Gemini silently drop the function (it never gets
- * called). So we hand off a clean, Gemini-compatible JSON Schema here (types/enums/required
- * only — no $schema, format, minLength, or additionalProperties, which Gemini rejects).
+ * Claude receives this as is. The rules it can't express here (a valid email, minimum
+ * lengths) are checked against `captureLeadInputSchema` before a lead is saved.
  *
- * Keep this in sync with `captureLeadInputSchema` above (that schema stays the source of the
- * CaptureLeadInput TypeScript type).
+ * Keep this in sync with `captureLeadInputSchema` above.
  */
 export const captureLeadParametersSchema = {
   type: 'object',

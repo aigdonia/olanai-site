@@ -3,12 +3,12 @@
 // Uses only the global `fetch` + an injected `env` object — no Node built-ins —
 // so it runs unchanged on Node and on the Workers runtime.
 import { chat, toServerSentEventsStream } from '@tanstack/ai';
-import { createGeminiChat } from '@tanstack/ai-gemini';
-import { captureLeadTool, type CaptureLeadInput } from '../tools/definitions';
+import { captureLeadInputSchema, captureLeadTool } from '../tools/definitions';
+import { ClaudeChatAdapter } from './claude';
 import { OLANAI_SYSTEM_PROMPT } from './system-prompt';
 
 export interface ChatEnv {
-  GEMINI_API_KEY?: string;
+  ANTHROPIC_API_KEY?: string;
   SHEET_WEBHOOK_URL?: string;
   SHEET_WEBHOOK_TOKEN?: string;
   DISCORD_WEBHOOK_URL?: string;
@@ -173,21 +173,33 @@ async function sendLeadNotification(lead: Lead, env: ChatEnv) {
 // The capture_lead server tool, closing over env for the Sheet/notification writes.
 function createCaptureLeadServer(env: ChatEnv) {
   return captureLeadTool.server(async (rawArgs) => {
-    const args = rawArgs as CaptureLeadInput;
+    // The model fills these in, so check them before anything reaches the Sheet.
+    const parsed = captureLeadInputSchema.safeParse(
+      Object.fromEntries(Object.entries(rawArgs ?? {}).filter(([, value]) => value !== null)),
+    );
+    if (!parsed.success) {
+      const problems = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+      console.error('Lead not saved, invalid details:', problems);
+      return {
+        success: false,
+        message: `NOT saved. Fix these and call capture_lead again, asking the visitor only for what is missing or wrong: ${problems}`,
+      };
+    }
+    const args = parsed.data;
     const leadId = `LEAD_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
     const lead: Lead = {
       id: leadId,
       name: args.name,
       email: args.email,
       projectSummary: args.projectSummary,
-      budget: args.budget ?? undefined,
-      priority: args.priority ?? undefined,
-      timeline: args.timeline ?? undefined,
-      companyName: args.companyName ?? undefined,
-      serviceCategory: args.serviceCategory ?? undefined,
-      fitScore: args.fitScore ?? undefined,
-      fitReason: args.fitReason ?? undefined,
-      additionalNotes: args.additionalNotes ?? undefined,
+      budget: args.budget,
+      priority: args.priority,
+      timeline: args.timeline,
+      companyName: args.companyName,
+      serviceCategory: args.serviceCategory,
+      fitScore: args.fitScore,
+      fitReason: args.fitReason,
+      additionalNotes: args.additionalNotes,
       capturedAt: new Date(),
     };
 
@@ -238,15 +250,11 @@ export function runChatStream(body: any, env: ChatEnv): ReadableStream<Uint8Arra
     );
   }
 
-  const apiKey = env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === 'PLACEHOLDER_API_KEY') {
-    throw new ConfigError('GEMINI_API_KEY not configured.');
+  // Passed in explicitly: process.env doesn't exist on the Cloudflare Workers runtime.
+  const apiKey = env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    throw new ConfigError('ANTHROPIC_API_KEY not configured.');
   }
-
-  // gemini-2.5-flash — fast, cost-effective for this scripted triage/qualify job.
-  // Use createGeminiChat (explicit key) NOT geminiText: geminiText ignores its config
-  // and reads process.env, which doesn't exist on the Cloudflare Workers runtime.
-  const adapter = createGeminiChat('gemini-2.5-flash', apiKey);
 
   const contextPrompt = buildContextPrompt(body);
   const systemPrompts = contextPrompt
@@ -254,12 +262,10 @@ export function runChatStream(body: any, env: ChatEnv): ReadableStream<Uint8Arra
     : [OLANAI_SYSTEM_PROMPT];
 
   const response = chat({
-    adapter,
+    adapter: new ClaudeChatAdapter(apiKey),
     messages,
     systemPrompts,
     tools: [createCaptureLeadServer(env)],
-    temperature: 0.7,
-    maxTokens: 512,
   });
 
   return toServerSentEventsStream(sanitizeErrors(response)) as ReadableStream<Uint8Array>;
@@ -271,7 +277,7 @@ export const PUBLIC_CHAT_ERROR =
   "Goss is taking a short break. Please try again in a moment, or email hello@olanai.tech and we'll reply within 24 hours.";
 
 // Provider adapters yield `{ type: 'error', error: { message } }` chunks with the
-// raw upstream message (e.g. Gemini billing errors), and toServerSentEventsStream
+// raw upstream message (e.g. billing errors), and toServerSentEventsStream
 // forwards thrown errors' messages verbatim. Replace both with PUBLIC_CHAT_ERROR.
 async function* sanitizeErrors<T>(stream: AsyncIterable<T>): AsyncIterable<T> {
   try {
