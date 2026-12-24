@@ -56,7 +56,10 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
 
   let body: any;
   try {
-    body = await request.json();
+    // Content-Length can be missing or wrong, so check what actually arrived too.
+    const raw = await request.arrayBuffer();
+    if (raw.byteLength > MAX_BODY_BYTES) return jsonResponse({ error: 'Request too large' }, 413);
+    body = JSON.parse(new TextDecoder().decode(raw));
   } catch {
     return jsonResponse({ error: 'Invalid JSON body' }, 400);
   }

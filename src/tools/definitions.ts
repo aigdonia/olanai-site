@@ -5,24 +5,24 @@ import { z } from 'zod';
  * Input schema for capture_lead tool
  */
 export const captureLeadInputSchema = z.object({
-  name: z.string().min(2).describe('Full name of the lead'),
-  email: z.string().email().describe('Valid email address'),
-  projectSummary: z.string().min(10).describe('Brief summary of the project or need'),
+  name: z.string().min(2).max(200).describe('Full name of the lead'),
+  email: z.string().email().max(254).describe('Valid email address'),
+  projectSummary: z.string().min(10).max(4000).describe('Brief summary of the project or need'),
   budget: z.enum(['under_10k', '10k_25k', '25k_50k', '50k_100k', 'over_100k', 'not_specified'])
     .optional()
     .describe('Estimated project budget range'),
   priority: z.enum(['urgent', 'high', 'medium', 'low', 'not_specified'])
     .optional()
     .describe('How urgent is this project'),
-  timeline: z.string().optional().describe('Expected project timeline'),
-  companyName: z.string().optional().describe('Company or organization name'),
+  timeline: z.string().max(500).optional().describe('Expected project timeline'),
+  companyName: z.string().max(200).optional().describe('Company or organization name'),
   serviceCategory: z.enum(['full_product', 'internal_tools', 'ai_integration', 'team_augmentation', 'other'])
     .optional()
     .describe('Which OlanAI service best matches the need'),
   fitScore: z.enum(['hot', 'warm', 'cold'])
     .describe('Lead quality so the team can prioritise: hot = clear need + budget + timeline + decision authority; warm = real need but one or more of budget/timeline/authority unconfirmed; cold = early-stage, exploring, or weak fit'),
-  fitReason: z.string().min(3).describe('One short line explaining the fit score'),
-  additionalNotes: z.string().optional().describe('Any additional context from the conversation'),
+  fitReason: z.string().min(3).max(1000).describe('One short line explaining the fit score'),
+  additionalNotes: z.string().max(4000).optional().describe('Any additional context from the conversation'),
 });
 
 /**

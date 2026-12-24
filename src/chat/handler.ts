@@ -84,20 +84,33 @@ interface Lead {
   capturedAt: Date;
 }
 
+// The only values the page can send. Anything else is dropped: these end up in the system prompt.
+const CONTEXT_FIELDS = [
+  ['funnelStage', 'Current funnel stage', ['welcome', 'discovery', 'qualify', 'closed']],
+  ['serviceCategory', 'Visitor selected service', captureLeadInputSchema.shape.serviceCategory.unwrap().options],
+  ['budgetBand', 'Visitor indicated budget', captureLeadInputSchema.shape.budget.unwrap().options],
+  ['timeline', 'Visitor indicated timeline', ['ASAP', '1–3 months', '3–6 months', 'Just exploring']],
+] as const;
+
 // Build a short, dynamic context system prompt from the funnel state the client sends.
 function buildContextPrompt(body: any): string | null {
-  const stage = typeof body?.funnelStage === 'string' ? body.funnelStage : null;
-  const service = typeof body?.serviceCategory === 'string' ? body.serviceCategory : null;
-  const budget = typeof body?.budgetBand === 'string' ? body.budgetBand : null;
-  const timeline = typeof body?.timeline === 'string' ? body.timeline : null;
-  const parts: string[] = [];
-  if (stage) parts.push(`Current funnel stage: ${stage}.`);
-  if (service) parts.push(`Visitor selected service: ${service}.`);
-  if (budget) parts.push(`Visitor indicated budget: ${budget}.`);
-  if (timeline) parts.push(`Visitor indicated timeline: ${timeline}.`);
+  const parts = CONTEXT_FIELDS
+    .filter(([field, , allowed]) => (allowed as readonly unknown[]).includes(body?.[field]))
+    .map(([field, label]) => `${label}: ${body[field]}.`);
   if (parts.length === 0) return null;
-  return `CONVERSATION CONTEXT (from the UI, trusted):\n${parts.join('\n')}`;
+  return `CONVERSATION CONTEXT (from the UI):\n${parts.join('\n')}`;
 }
+
+// The history comes from the browser, so keep only what was said. Tool calls and results in
+// it could be forged: TanStack would run them, saving fake leads without the model.
+function spokenMessages(messages: any[]): Array<{ role: 'user' | 'assistant'; content: string }> {
+  return messages
+    .filter((m) => (m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+    .map((m) => ({ role: m.role, content: m.content }));
+}
+
+// Visitors influence these values, and Sheets runs text that starts like a formula.
+const asSheetText = (value = ''): string => (/^\s*[=+\-@]/.test(value) ? `'${value}` : value);
 
 // Append the lead as a row in a Google Sheet via an Apps Script web-app webhook.
 async function appendLeadToSheet(lead: Lead, env: ChatEnv) {
@@ -113,17 +126,17 @@ async function appendLeadToSheet(lead: Lead, env: ChatEnv) {
       body: JSON.stringify({
         token: env.SHEET_WEBHOOK_TOKEN || '',
         capturedAt: lead.capturedAt.toISOString(),
-        name: lead.name,
-        email: lead.email,
-        companyName: lead.companyName || '',
+        name: asSheetText(lead.name),
+        email: asSheetText(lead.email),
+        companyName: asSheetText(lead.companyName),
         serviceCategory: lead.serviceCategory || '',
-        projectSummary: lead.projectSummary,
+        projectSummary: asSheetText(lead.projectSummary),
         budget: lead.budget || '',
-        timeline: lead.timeline || '',
+        timeline: asSheetText(lead.timeline),
         priority: lead.priority || '',
         fitScore: lead.fitScore || '',
-        fitReason: lead.fitReason || '',
-        additionalNotes: lead.additionalNotes || '',
+        fitReason: asSheetText(lead.fitReason),
+        additionalNotes: asSheetText(lead.additionalNotes),
         leadId: lead.id,
       }),
     });
@@ -172,7 +185,9 @@ async function sendLeadNotification(lead: Lead, env: ChatEnv) {
 
 // The capture_lead server tool, closing over env for the Sheet/notification writes.
 function createCaptureLeadServer(env: ChatEnv) {
+  let saved = false; // one lead per request
   return captureLeadTool.server(async (rawArgs) => {
+    if (saved) return { success: false, message: 'The lead is already saved. Do not call this again.' };
     // The model fills these in, so check them before anything reaches the Sheet.
     const parsed = captureLeadInputSchema.safeParse(
       Object.fromEntries(Object.entries(rawArgs ?? {}).filter(([, value]) => value !== null)),
@@ -186,6 +201,7 @@ function createCaptureLeadServer(env: ChatEnv) {
       };
     }
     const args = parsed.data;
+    saved = true;
     const leadId = `LEAD_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
     const lead: Lead = {
       id: leadId,
@@ -226,10 +242,10 @@ function createCaptureLeadServer(env: ChatEnv) {
  * ConfigError for the caller to map to HTTP status codes.
  */
 export function runChatStream(body: any, env: ChatEnv): ReadableStream<Uint8Array> {
-  const messages = body?.messages;
-  if (!messages || !Array.isArray(messages)) {
+  if (!Array.isArray(body?.messages)) {
     throw new BadRequestError('Messages array is required');
   }
+  const messages = spokenMessages(body.messages);
 
   // Size caps — reject oversized payloads before spending any model tokens.
   if (messages.length > MAX_MESSAGES) {
@@ -237,13 +253,15 @@ export function runChatStream(body: any, env: ChatEnv): ReadableStream<Uint8Arra
   }
   let totalChars = 0;
   for (const m of messages) {
-    const content = typeof m?.content === 'string' ? m.content : '';
-    if (content.length > MAX_MESSAGE_CHARS) throw new BadRequestError('Message too long.');
-    totalChars += content.length;
+    if (m.content.length > MAX_MESSAGE_CHARS) throw new BadRequestError('Message too long.');
+    totalChars += m.content.length;
   }
   if (totalChars > MAX_TOTAL_CHARS) throw new BadRequestError('Conversation too long.');
 
-  const userMessageCount = messages.filter((m: any) => m?.role === 'user').length;
+  const userMessageCount = messages.filter((m) => m.role === 'user').length;
+  if (messages.at(-1)?.role !== 'user') {
+    throw new BadRequestError('The last message must be from the visitor.');
+  }
   if (userMessageCount > MAX_USER_MESSAGES) {
     throw new MessageCapError(
       "Let's continue this over email — reach us at hello@olanai.tech and the team will pick it up.",
