@@ -1,0 +1,149 @@
+/* The parts of the homepage design that read better as CSS than as utilities. */
+
+@layer components {
+  .oa-section {
+    max-width: 1280px;
+    margin-inline: auto;
+    padding: clamp(64px, 8vw, 112px) 24px;
+  }
+
+  .oa-h2 {
+    font-weight: 700;
+    font-size: clamp(34px, 3.7vw, 54px);
+    line-height: 1.08;
+    letter-spacing: -0.022em;
+  }
+
+  /* --- Buttons --- */
+
+  .oa-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--color-cta);
+    color: #fff;
+    font-weight: 700;
+    line-height: 1.2;
+    border-radius: 12px;
+    box-shadow: 0 4px 0 var(--color-cta-edge);
+    transition: transform .12s, box-shadow .12s, background .2s;
+  }
+  .oa-cta svg { transition: transform .2s; }
+  .oa-cta:hover { background: #9a4bfa; }
+  .oa-cta:hover svg { transform: translateX(5px); }
+  .oa-cta:active { transform: translateY(4px); box-shadow: 0 0 0 var(--color-cta-edge); }
+
+  .oa-scribble svg { stroke: var(--color-spark); }
+  .oa-scribble:hover svg { stroke: #fff; }
+
+  /* --- Hero notes board --- */
+
+  .oa-note { transition: scale .2s; }
+  .oa-note:hover { scale: 1.07; }
+  .oa-tape {
+    clip-path: polygon(0 0, 2.5% 12%, 0 25%, 2.5% 37%, 0 50%, 2.5% 62%, 0 75%, 2.5% 87%, 0 100%, 100% 100%, 97.5% 87%, 100% 75%, 97.5% 62%, 100% 50%, 97.5% 37%, 100% 25%, 97.5% 12%, 100% 0);
+  }
+  /* The clip would cut an outside outline off. */
+  .oa-tape:focus-visible { outline-offset: -5px; }
+
+  /* --- Services: wrapping cards on desktop, a swipe row on phones --- */
+
+  .oa-clay { transition: transform .6s cubic-bezier(.2, .8, .3, 1); }
+  .oa-clay:hover { transform: translateY(-6px) rotate(-1.5deg) scale(1.03); }
+
+  .oa-services { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 44px; }
+  .oa-service {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-radius: 28px;
+    overflow: hidden;
+  }
+  .oa-service-art { width: 100%; max-width: min(510px, 74vw); margin-inline: auto; }
+  .oa-service-text { display: flex; flex: 1; flex-direction: column; padding: 12px 34px 36px; }
+  .oa-service-text > a { margin-top: auto; align-self: flex-start; }
+
+  @media (min-width: 820px) {
+    .oa-service.is-tools { flex: 1.2 1 min(100%, 520px); }
+    .oa-service.is-product { flex: 1 1 min(100%, 480px); }
+    .oa-service.is-ai { flex: 2 1 min(100%, 640px); flex-flow: row wrap; align-items: center; }
+    .oa-service.is-ai .oa-service-art { flex: 1 1 290px; width: auto; min-width: 0; max-width: none; margin: 0; }
+    .oa-service.is-ai .oa-service-text { flex: 1.15 1 290px; padding: 28px 34px 36px; }
+    .oa-service.is-team { flex: 1 1 300px; }
+    .oa-service.is-team .oa-service-art { max-width: 250px; }
+    .oa-service.is-team .oa-service-text { flex: none; margin-top: auto; padding: 0 28px 28px; }
+  }
+
+  .oa-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 32px 24px; margin-top: 48px; }
+  @media (min-width: 1000px) {
+    .oa-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 819.98px) {
+    /* Full-bleed row: cards snap to the page's 24px margin, the next one peeks in. */
+    .oa-swipe {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 14px;
+      margin-inline: -24px;
+      padding-inline: 24px;
+      scroll-padding: 0 24px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+    .oa-swipe::-webkit-scrollbar { display: none; }
+    .oa-swipe > * { flex: 0 0 84%; scroll-snap-align: start; }
+    .oa-swipe:focus-visible { outline-offset: -3px; }
+    .oa-services { margin-top: 32px; }
+    .oa-service-text { padding: 12px 26px 28px; }
+    .oa-steps { margin-top: 24px; }
+  }
+
+  .oa-ring { transition: stroke-dashoffset .7s cubic-bezier(.3, .7, .2, 1), opacity .1s; }
+
+  /* --- Goss --- */
+
+  .oa-chip {
+    min-height: 44px;
+    padding: 9px 16px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 15px;
+    line-height: normal;
+    text-align: left;
+  }
+  .oa-chip:not(:disabled):hover { background: var(--color-grape); }
+  .oa-chip:not(:disabled):active { background: var(--color-violet-brand); }
+  .oa-chip:disabled { cursor: default; }
+  .oa-chip[aria-pressed='true'],
+  .oa-chip[aria-pressed='true']:not(:disabled):hover { border-color: var(--color-goss); background: var(--color-goss); }
+  .oa-chip.is-soft { border-color: var(--color-bubble); background: var(--color-bubble); }
+  .oa-chip.is-soft[aria-pressed='true'],
+  .oa-chip.is-soft[aria-pressed='true']:not(:disabled):hover { border-color: #c9a6ff; background: #c9a6ff; color: var(--color-ink); }
+  .oa-chat-full .oa-chip { min-height: 48px; padding: 10px 18px; border-color: #7a58a6; font-size: 17px; }
+
+  .oa-in { animation: oa-in .32s cubic-bezier(.2, .8, .3, 1) both; }
+  @keyframes oa-in { from { opacity: 0; transform: translateY(10px); } }
+
+  .oa-dot { width: 8px; height: 8px; border-radius: 50%; background: #c9a6ff; animation: oa-dot .9s ease-in-out infinite; }
+  @keyframes oa-dot { 0%, 60%, 100% { opacity: .35; } 30% { opacity: 1; } }
+
+  .oa-chat-full { animation: oa-sheet .3s cubic-bezier(.2, .85, .25, 1) both; }
+  @keyframes oa-sheet { from { transform: translateY(60px); opacity: 0; } }
+
+  .oa-quiet-scroll { scrollbar-width: none; }
+  .oa-quiet-scroll::-webkit-scrollbar { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .oa-note, .oa-clay, .oa-ring { transition: none; }
+    .oa-clay:hover { transform: none; }
+    .oa-in, .oa-dot, .oa-chat-full { animation: none; }
+  }
+}
+
+/* The page behind the phone's full-screen chat must not scroll. */
+html:has(dialog[open]) { overflow: hidden; }

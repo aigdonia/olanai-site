@@ -1,29 +1,93 @@
 @import "tailwindcss";
+@import "./components/home/home.css";
 
-body {
-  background-color: #000;
-  color: #fff;
-  font-family: 'Source Sans 3', sans-serif;
-  font-size: 17px;
-  line-height: 1.65;
-  overflow-x: hidden;
+@font-face {
+  font-family: 'Ubuntu Sans';
+  src: url('/fonts/ubuntu-sans.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
 }
 
-/* Display type stays Inter — its tight geometry reads sharp in the
-   gradient-clipped hero and section headings. Every paragraph, lead, and
-   label rides on Source Sans 3 (set on body above): warmer and the most
-   legible of the family in long form. */
-h1, h2, h3, h4, h5, h6 {
-  font-family: 'Inter', sans-serif;
+/* Handwriting on the hero's sticky notes. */
+@font-face {
+  font-family: 'OA Hand';
+  src: url('/fonts/hand.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
 }
 
-/* Inter also carries the punchy, brand-forward bits that aren't headings:
-   the hero value-prop line and CTAs/buttons. Add `font-display` to opt an
-   element back into Inter. (Feature-card labels are <h4>, already Inter.) */
-.font-display {
-  font-family: 'Inter', sans-serif;
+/* Wordmark only. */
+@font-face {
+  font-family: 'Ubuntu';
+  src: url('/fonts/ubuntu-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
 }
 
-.gradient-blur {
-  background: radial-gradient(circle at 50% 50%, rgba(124, 58, 237, 0.15) 0%, rgba(0, 0, 0, 0) 50%);
+@theme {
+  --font-sans: 'Ubuntu Sans', sans-serif;
+  --font-hand: 'OA Hand', Caveat, cursive;
+  --font-mark: 'Ubuntu', sans-serif;
+
+  /* Phone layout below, desktop from here up. Keep in sync with DESKTOP in lib/useMediaQuery.ts. */
+  --breakpoint-desk: 820px;
+
+  /* Surfaces, dark to light */
+  --color-night: #050208;
+  --color-deep: #12081f;
+  --color-dusk: #140a20;
+  --color-panel: #1b0c2e;
+  --color-bubble: #24143a;
+  --color-plum: #2a1145;
+  --color-grape: #3b1766;
+  --color-lilac: #efe7ff;
+
+  /* Lines */
+  --color-line: #3a2654;
+  --color-line-strong: #5b4479;
+
+  /* Text on dark, then on light */
+  --color-mist: #d9d0e6;
+  --color-fog: #c9beda;
+  --color-lavender: #d3b5ff;
+  --color-ink: #1a0b2b;
+  --color-ink-soft: #4e3b66;
+
+  /* Accents */
+  --color-violet-brand: #7c2ce8;
+  --color-violet-deep: #6d1fd6;
+  --color-cta: #8b35f2;
+  --color-cta-edge: #4c1696;
+  --color-goss: #9810fa;
+  --color-spark: #b878ff;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--color-night);
+    color: #fff;
+    font-family: var(--font-sans);
+    font-size: 18px;
+    font-weight: 440;
+    line-height: 1.55;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-spark);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
 }
