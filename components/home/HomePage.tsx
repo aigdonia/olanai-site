@@ -48,7 +48,7 @@ function useOpening(): Opening {
   }, [answers]);
 }
 
-const ASK_GOSS = 'fixed right-5 bottom-5 z-30 flex items-center gap-2.5 rounded-full bg-violet-brand py-3 pr-5 pl-3.5 text-base leading-[normal] font-semibold shadow-[0_8px_24px_rgba(5,2,8,0.45)] hover:bg-cta';
+const CHAT_BUTTON = 'fixed right-5 bottom-5 z-30 flex items-center gap-2.5 rounded-full bg-violet-brand py-3 pr-5 pl-3.5 text-base leading-[normal] font-semibold shadow-[0_8px_24px_rgba(5,2,8,0.45)] hover:bg-cta';
 
 export const HomePage: React.FC = () => {
   const desktop = useMediaQuery(DESKTOP);
@@ -88,8 +88,8 @@ export const HomePage: React.FC = () => {
       </main>
       <SiteFooter />
       {!nearGoss && (desktop
-        ? <a href={LINKS.goss} className={ASK_GOSS}><Rings size={24} />Ask Goss</a>
-        : <button type="button" aria-haspopup="dialog" onClick={() => setChatOpen(true)} className={ASK_GOSS}><Rings size={24} />Ask Goss</button>)}
+        ? <a href={LINKS.goss} className={CHAT_BUTTON}><Rings size={24} />Chat with Us</a>
+        : <button type="button" aria-haspopup="dialog" onClick={() => setChatOpen(true)} className={CHAT_BUTTON}><Rings size={24} />Chat with Us</button>)}
     </div>
   );
 };
